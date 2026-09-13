@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>معاينة أيقونة تطبيق منصة الخير | Charity Platform App Icon</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: radial-gradient(circle at top, #1e293b, #0f172a);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #2dd4bf, #14b8a6, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 15px;
+      margin-bottom: 36px;
+      text-align: center;
+    }
+    .preview-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      justify-content: center;
+      align-items: flex-end;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      transition: transform 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+    }
+    .label {
+      margin-top: 16px;
+      font-size: 14px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .sublabel {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .actions {
+      display: flex;
+      gap: 16px;
+    }
+    .btn {
+      background: linear-gradient(135deg, #0d9488, #14b8a6);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(13, 148, 136, 0.4);
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn:hover {
+      box-shadow: 0 12px 28px rgba(13, 148, 136, 0.6);
+      transform: translateY(-2px);
+    }
+    svg {
+      border-radius: 22%;
+    }
+  </style>
+</head>
+<body>
+  <h1>أيقونة تطبيق منصة الخير</h1>
+  <p>تصميم عصري بدقة عالية يجمع بين رعاية الأيدي المعطاءة، نبض القلب، وإشراقة الأمل بلون الزمرد والفيروزي والذهبي</p>
+
+  <div class="preview-grid">
+    <!-- 256px Preview -->
+    <div class="card">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="200" height="200">
+        <defs>
+          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0F766E" />
+            <stop offset="50%" stop-color="#0D9488" />
+            <stop offset="100%" stop-color="#14B8A6" />
+          </linearGradient>
+          <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35" />
+            <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0.1" />
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0" />
+          </linearGradient>
+          <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FF5E62" />
+            <stop offset="50%" stop-color="#FF9966" />
+            <stop offset="100%" stop-color="#F59E0B" />
+          </linearGradient>
+          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE68A" />
+            <stop offset="100%" stop-color="#F59E0B" />
+          </linearGradient>
+          <linearGradient id="handGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF" />
+            <stop offset="100%" stop-color="#E2E8F0" />
+          </linearGradient>
+          <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#042F2E" flood-opacity="0.5" />
+          </filter>
+          <filter id="glowFilter" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="12" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+
+        <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" filter="url(#dropShadow)" />
+        <circle cx="256" cy="230" r="140" fill="#2DD4BF" opacity="0.25" filter="url(#glowFilter)" />
+        <rect x="28" y="28" width="456" height="230" rx="108" fill="url(#glassGrad)" />
+
+        <g transform="translate(256, 120)" filter="url(#glowFilter)">
+          <path d="M0,-24 Q0,0 24,0 Q0,0 0,24 Q0,0 -24,0 Q0,0 0,-24 Z" fill="url(#goldGrad)" />
+          <circle cx="0" cy="0" r="4" fill="#FFFBEB" />
+        </g>
+
+        <g transform="translate(256, 215)" filter="url(#dropShadow)">
+          <path d="M 0, 50 C -60, 0 -95, -45 -95, -85 C -95, -125 -65, -150 -25, -150 C -5, -150 0, -135 0, -135 C 0, -135 5, -150 25, -150 C 65, -150 95, -125 95, -85 C 95, -45 60, 0 0, 50 Z" fill="url(#heartGrad)" />
+          <path d="M -15, -135 C -45, -135 -70, -115 -70, -85 C -70, -55 -45, -20 -5, 15" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.45" />
+        </g>
+
+        <g filter="url(#dropShadow)">
+          <path d="M 120, 360 C 120, 360 160, 400 230, 400 C 280, 400 320, 380 350, 345 C 335, 340 310, 345 285, 355 C 240, 370 195, 360 160, 335 Z" fill="url(#handGrad)" opacity="0.95" />
+          <path d="M 392, 360 C 392, 360 352, 400 282, 400 C 232, 400 192, 380 162, 345 C 177, 340 202, 345 227, 355 C 272, 370 317, 360 352, 335 Z" fill="url(#handGrad)" opacity="0.85" />
+          <path d="M 170, 370 C 210, 415 302, 415 342, 370 C 310, 400 202, 400 170, 370 Z" fill="#F1F5F9" />
+        </g>
+
+        <circle cx="160" cy="170" r="5" fill="#FDE68A" opacity="0.8" />
+        <circle cx="355" cy="180" r="4" fill="#FDE68A" opacity="0.8" />
+        <circle cx="330" cy="140" r="6" fill="#FFFFFF" opacity="0.7" />
+      </svg>
+      <div class="label">الحجم الكبير (Master 512x512)</div>
+      <div class="sublabel">للمتجر وشاشات الترحيب والـ Splash</div>
+    </div>
+
+    <!-- 120px Preview -->
+    <div class="card">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100" height="100">
+        <use href="#mainIcon" />
+        <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" />
+        <g transform="translate(256, 120)">
+          <path d="M0,-24 Q0,0 24,0 Q0,0 0,24 Q0,0 -24,0 Q0,0 0,-24 Z" fill="url(#goldGrad)" />
+        </g>
+        <g transform="translate(256, 215)">
+          <path d="M 0, 50 C -60, 0 -95, -45 -95, -85 C -95, -125 -65, -150 -25, -150 C -5, -150 0, -135 0, -135 C 0, -135 5, -150 25, -150 C 65, -150 95, -125 95, -85 C 95, -45 60, 0 0, 50 Z" fill="url(#heartGrad)" />
+        </g>
+        <g>
+          <path d="M 120, 360 C 120, 360 160, 400 230, 400 C 280, 400 320, 380 350, 345 C 335, 340 310, 345 285, 355 C 240, 370 195, 360 160, 335 Z" fill="#FFFFFF" />
+          <path d="M 392, 360 C 392, 360 352, 400 282, 400 C 232, 400 192, 380 162, 345 C 177, 340 202, 345 227, 355 C 272, 370 317, 360 352, 335 Z" fill="#FFFFFF" />
+        </g>
+      </svg>
+      <div class="label">الحجم المتوسط (App Icon)</div>
+      <div class="sublabel">أيقونة الشاشة الرئيسية للهاتف</div>
+    </div>
+
+    <!-- 64px Preview -->
+    <div class="card">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="64" height="64">
+        <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" />
+        <g transform="translate(256, 215)">
+          <path d="M 0, 50 C -60, 0 -95, -45 -95, -85 C -95, -125 -65, -150 -25, -150 C -5, -150 0, -135 0, -135 C 0, -135 5, -150 25, -150 C 65, -150 95, -125 95, -85 C 95, -45 60, 0 0, 50 Z" fill="url(#heartGrad)" />
+        </g>
+        <g>
+          <path d="M 120, 360 C 120, 360 160, 400 230, 400 C 280, 400 320, 380 350, 345 C 335, 340 310, 345 285, 355 C 240, 370 195, 360 160, 335 Z" fill="#FFFFFF" />
+          <path d="M 392, 360 C 392, 360 352, 400 282, 400 C 232, 400 192, 380 162, 345 C 177, 340 202, 345 227, 355 C 272, 370 317, 360 352, 335 Z" fill="#FFFFFF" />
+        </g>
+      </svg>
+      <div class="label">الحجم الصغير (Notification/Tab)</div>
+      <div class="sublabel">للإشعارات والأشرطة</div>
+    </div>
+  </div>
+
+  <canvas id="exportCanvas" width="512" height="512" style="display:none;"></canvas>
+
+  <div class="actions">
+    <button class="btn" onclick="downloadPNG(512)">تنزيل بصيغة PNG (512x512)</button>
+    <button class="btn" onclick="downloadPNG(1024)">تنزيل بدقة فائقة PNG (1024x1024)</button>
+  </div>
+
+  <script>
+    function downloadPNG(resolution) {
+      const svg = document.querySelector('svg');
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const canvas = document.getElementById('exportCanvas');
+      canvas.width = resolution;
+      canvas.height = resolution;
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      const svgBlob = new Blob([svgData], {type: 'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(svgBlob);
+      
+      img.onload = function () {
+        ctx.clearRect(0, 0, resolution, resolution);
+        ctx.drawImage(img, 0, 0, resolution, resolution);
+        URL.revokeObjectURL(url);
+        
+        const a = document.createElement('a');
+        a.download = `charity_app_icon_${resolution}x${resolution}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+  </script>
+</body>
+</html>

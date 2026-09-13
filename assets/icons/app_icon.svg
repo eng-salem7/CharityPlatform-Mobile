@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F766E" />
+      <stop offset="50%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#14B8A6" />
+    </linearGradient>
+
+    <!-- Glass Overlay Gradient -->
+    <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35" />
+      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0" />
+    </linearGradient>
+
+    <!-- Heart Gradient -->
+    <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5E62" />
+      <stop offset="50%" stop-color="#FF9966" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+
+    <!-- Gold Sparkle Gradient -->
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+
+    <!-- Hand Gradient -->
+    <linearGradient id="handGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+
+    <!-- Shadow Filters -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#042F2E" flood-opacity="0.5" />
+    </filter>
+
+    <filter id="glowFilter" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Outer Squircle / App Icon Container -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" filter="url(#dropShadow)" />
+  
+  <!-- Subtle Ambient Glow Ring -->
+  <circle cx="256" cy="230" r="140" fill="#2DD4BF" opacity="0.25" filter="url(#glowFilter)" />
+
+  <!-- Inner Soft Glass Highlight -->
+  <rect x="28" y="28" width="456" height="230" rx="108" fill="url(#glassGrad)" />
+
+  <!-- Golden Radiant Spark (Top Star) -->
+  <g transform="translate(256, 120)" filter="url(#glowFilter)">
+    <path d="M0,-24 Q0,0 24,0 Q0,0 0,24 Q0,0 -24,0 Q0,0 0,-24 Z" fill="url(#goldGrad)" />
+    <circle cx="0" cy="0" r="4" fill="#FFFBEB" />
+  </g>
+
+  <!-- Glowing Radiant Heart (Symbol of Love & Charity) -->
+  <g transform="translate(256, 215)" filter="url(#dropShadow)">
+    <path d="M 0, 50
+             C -60, 0 -95, -45 -95, -85
+             C -95, -125 -65, -150 -25, -150
+             C -5, -150 0, -135 0, -135
+             C 0, -135 5, -150 25, -150
+             C 65, -150 95, -125 95, -85
+             C 95, -45 60, 0 0, 50 Z"
+          fill="url(#heartGrad)" />
+    <!-- Heart Inner Light Arc -->
+    <path d="M -15, -135
+             C -45, -135 -70, -115 -70, -85
+             C -70, -55 -45, -20 -5, 15"
+          stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.45" />
+  </g>
+
+  <!-- Caring Supporting Hands (Symbol of Giving & Support) -->
+  <g filter="url(#dropShadow)">
+    <!-- Left Caring Hand Curve -->
+    <path d="M 120, 360 
+             C 120, 360 160, 400 230, 400 
+             C 280, 400 320, 380 350, 345
+             C 335, 340 310, 345 285, 355
+             C 240, 370 195, 360 160, 335
+             Z" 
+          fill="url(#handGrad)" opacity="0.95" />
+
+    <!-- Right Caring Hand Curve -->
+    <path d="M 392, 360 
+             C 392, 360 352, 400 282, 400 
+             C 232, 400 192, 380 162, 345
+             C 177, 340 202, 345 227, 355
+             C 272, 370 317, 360 352, 335
+             Z" 
+          fill="url(#handGrad)" opacity="0.85" />
+          
+    <!-- Central Palm Cradle Base -->
+    <path d="M 170, 370 
+             C 210, 415 302, 415 342, 370
+             C 310, 400 202, 400 170, 370 Z" 
+          fill="#F1F5F9" />
+  </g>
+
+  <!-- Sparkles / Little Stars -->
+  <circle cx="160" cy="170" r="5" fill="#FDE68A" opacity="0.8" />
+  <circle cx="355" cy="180" r="4" fill="#FDE68A" opacity="0.8" />
+  <circle cx="330" cy="140" r="6" fill="#FFFFFF" opacity="0.7" />
+</svg>
