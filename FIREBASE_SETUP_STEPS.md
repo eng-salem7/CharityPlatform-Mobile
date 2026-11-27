@@ -4,11 +4,15 @@
 >
 > **تم ✅:** مشروع Firebase ‏«Charity Platform»‏ — المعرف `charity-platform-b7aa9`، رقم المشروع 738097023310، بدون Google Analytics. المصادقة مفعّلة (بريد/كلمة سر + Google). Firestore أُنشئت في وضع الإنتاج، الموقع nam5. تطبيق Android مسجّل بالحزمة `com.charityplatform.charity_platform_mobile`، ومعرّفه `1:738097023310:android:b4b5bb660116259248761f`.
 >
-> **تم ✅ (2026-11-27 مساءً):** الترحيل إلى Firebase أُكّد من جديد — `flutter pub get` ناجح و`flutter analyze` يعطي **0 أخطاء** (53 ملاحظة قديمة). الكود المهاجر حُفظ في commit محلي على الفرع `main`: `41219bd` (37 ملفاً) — لكنه **لم يُرفع إلى GitHub بعد**، لأن الـ push يحتاج مصادقة GitHub ولا يوجد أي اعتماد مخزّن على هذا الجهاز (`gh auth status`: غير مسجّل دخول).
+> **تم ✅ (2026-11-27 مساءً):** الترحيل إلى Firebase أُكّد من جديد — `flutter pub get` ناجح و`flutter analyze` يعطي **0 أخطاء** (53 ملاحظة قديمة). الكود المهاجر رُفع إلى GitHub على الفرع `main`: آخر commit ‏`29839be`‏ (يتضمن `41219bd`، 37 ملفاً) — تحقق منه عبر `ls-remote` بعد تسجيل دخول `gh` بحساب eng-salem7.
 >
-> **بقي ⏳:** (1) ملف `google-services.json` — بدأ تنزيله ولم يُؤكَّد حفظه بعد؛ (2) قرار الترقية إلى Blaze لتفعيل Storage؛ (3) نشر قواعد الأمان؛ (4) بصمة SHA-1؛ (5) بناء APK واختباره؛ (6) رفع الـ commit `41219bd` إلى GitHub بعد توفير مصادقة GitHub.
+> **تم ✅ (2026-11-27 21:22 بتوقيت عدن):** الربط بـ Firebase اكتمل لـ Android — نُزّل `google-services.json` من Firebase Console ووُضع في `android/app/google-services.json`، وعُبّئت قيم Android الحقيقية في `lib/firebase_options.dart` (المشروع `charity-platform-b7aa9`)، وأُضيف مكوّن `com.google.gms.google-services` (4.4.2) إلى Gradle. قيم Web/iOS/macOS/Windows ما زالت نائبة `TODO-...` لأنها ليست في الملف.
 >
-> الأدوات مثبّتة وجاهزة: Firebase CLI ‏15.37.0‏ في `~/.local/bin/firebase`، وFlutterFire CLI ‏1.5.0‏، وFlutter 3.50.1 / Dart 3.14.0. حالة الكود: `flutter pub get` ناجح، و`flutter analyze` يعطي **0 أخطاء** (53 ملاحظة قديمة فقط). ملاحظة: `lib/firebase_options.dart` ما زال بقيم نائبة `TODO-...`، ولم يُنشأ `android/app/google-services.json` بعد — تم التحقق منهما في 19:52.
+> **تم ✅ (2026-11-27 21:27):** بصمة SHA-1 لمفتاح التصحيح حُسبت: `0F:9E:5A:E1:95:E0:3A:2C:42:A7:78:21:E2:39:84:AC:06:EB:1A:4E` — تحتاج إضافتها في Firebase Console ← إعدادات المشروع ← تطبيقات Android.
+>
+> **بقي ⏳:** (1) نشر قواعد Firestore — يتطلب `firebase login` من سطر الأوامر (حالياً: لا يوجد حساب مصرّح)؛ (2) قرار الترقية إلى Blaze لتفعيل Storage ونشر قواعد Storage؛ (3) بناء APK واختباره — **محظور حالياً في هذه البيئة**: بيئة التشغيل تعترض كل اتصالات TCP الخام وتستبدل بدايتها (حتى على 127.0.0.1)، فتفشل محادثة Gradle daemon برسالة `Unexpected type tag 109`، رغم أن Gradle مثبّت محلياً والتحليل سليم. البناء يحتاج جهازاً/بيئة لا تعترض الـ TCP المحلي، أو بناءً من جهاز سالم نفسه.
+>
+> الأدوات مثبّتة وجاهزة: Firebase CLI ‏15.37.0‏ في `~/.local/bin/firebase`، وFlutterFire CLI ‏1.5.0‏، وFlutter 3.50.1 / Dart 3.14.0، وGradle 8.12 مثبّت محلياً ومزروع في `~/.gradle` (ملاحظة: مجلد Gradle الفعلي هو `/root/.gradle` لأن التنفيذ يتم كـ root رغم أن HOME هو `/home/hatch`).
 
 ## 0) إتمام تسجيل دخول Google أولاً — لم يعد عائقاً لإنشاء المشروع
 
@@ -27,9 +31,9 @@ firebase login
 
 المشروع «Charity Platform»، المعرف `charity-platform-b7aa9`، رقم المشروع 738097023310، بدون Google Analytics. لا حاجة لإعادة إنشائه.
 
-## 3) ربط التطبيق بالمشروع (FlutterFire) — ⏳ بانتظار ملف google-services.json
+## 3) ربط التطبيق بالمشروع (FlutterFire) — ✅ تم لـ Android في 2026-11-27 21:22
 
-الطريق الأسرع الآن: أرسل ملف `google-services.json` من مجلد التنزيلات في هاتفك إلى هذه المحادثة، وسأضعه في `android/app/` وأملأ `lib/firebase_options.dart` بالقيم الحقيقية. إذا لم تجده في التنزيلات، أخبرني وسأنزّله مرة أخرى من إعدادات المشروع في Firebase Console ← General ← Your apps.
+نُزّل ملف `google-services.json` من إعدادات المشروع في Firebase Console ← General ← Your apps، ووُضع في `android/app/`، وعُبّئت قيم Android في `lib/firebase_options.dart`، وأُضيف مكوّن `com.google.gms.google-services` إلى Gradle. قيم Web/iOS/macOS/Windows ما زالت نائبة — تُولَّد لاحقاً عبر `flutterfire configure` بعد `firebase login` إن لزمت.
 
 أو من داخل مجلد المشروع `~/workspace/CharityPlatform-Mobile` (بعد `firebase login`):
 
@@ -56,9 +60,9 @@ flutterfire configure
 
 **مهم:** لا حاجة للترقية الآن لبناء نسخة تجريبية واختبارها — المصادقة وFirestore تعملان على الخطة المجانية، ويمكن تأجيل Blaze حتى موعد الإطلاق. القرار بيد سالم وحده، لأنه التزام فوترة.
 
-## 7) نشر قواعد الأمان الجاهزة — ⏳ لم تُنشر بعد
+## 7) نشر قواعد الأمان الجاهزة — ⏳ لم تُنشر بعد (بانتظار `firebase login`)
 
-الملفان `firestore.rules` و`storage.rules` موجودان في جذر المشروع. من داخل مجلد المشروع (بعد `firebase login`):
+الملفان `firestore.rules` و`storage.rules` موجودان في جذر المشروع. `firebase login:list` في 2026-11-27 21:22 يرد «No authorized accounts»، لذلك لم يُنشر شيء ولم تُكرَّر المحاولة. من داخل مجلد المشروع (بعد `firebase login`):
 
 ```bash
 firebase deploy --only firestore:rules,storage
@@ -66,19 +70,17 @@ firebase deploy --only firestore:rules,storage
 
 ملاحظة: نشر قواعد Storage يتطلب تفعيل Storage أولاً (انظر الخطوة 6)؛ أما قواعد Firestore فيمكن نشرها فور الربط.
 
-## 8) بصمة SHA-1 لتسجيل دخول Google على Android — ⏳ لم تُحسب بعد
+## 8) بصمة SHA-1 لتسجيل دخول Google على Android — ✅ حُسبت في 2026-11-27 21:27
 
-لا يوجد ملف `~/.android/debug.keystore` على هذا الجهاز بعد (يُنشأ عند أول بناء)، لذلك لا يمكن حساب البصمة الآن دون بناء. بعد أول `flutter build apk`، من مجلد `android` في المشروع:
+أُنشئ مفتاح التصحيح `~/.android/debug.keystore` بالبيانات القياسية (alias ‏`androiddebugkey`‏)، وبصمته:
 
-```bash
-./gradlew signingReport
+```
+SHA-1: 0F:9E:5A:E1:95:E0:3A:2C:42:A7:78:21:E2:39:84:AC:06:EB:1A:4E
 ```
 
-انسخ بصمة SHA-1 (لمفتاح debug أولاً، ولمفتاح الإصدار عند النشر)، وأضفها في Firebase Console ← إعدادات المشروع ← تطبيقات Android، ثم أعد تشغيل `flutterfire configure` لتنزيل `google-services.json` المحدّث.
+أضفها في Firebase Console ← إعدادات المشروع ← تطبيقات Android، ثم أعد تنزيل `google-services.json` المحدّث إن طلبت Firebase ذلك. (بصمة مفتاح الإصدار تُحسب عند النشر، بعد إنشاء مفتاح إصدار خاص بك.)
 
-انسخ بصمة SHA-1 (لمفتاح debug أولاً، ولمفتاح الإصدار عند النشر)، وأضفها في Firebase Console ← إعدادات المشروع ← تطبيقات Android، ثم أعد تشغيل `flutterfire configure` لتنزيل `google-services.json` المحدّث.
-
-## 9) البناء
+## 9) البناء — ⏳ محظور في هذه البيئة (ليس خطأ في المشروع)
 
 ```bash
 flutter pub get
@@ -87,6 +89,8 @@ flutter build apk
 ```
 
 (أو `flutter run` للاختبار على جهاز/محاكي.)
+
+**سبب التعطّل هنا:** بيئة التشغيل هذه تعترض كل اتصالات TCP الخام وتستبدل بدايتها (أُثبت تجريبياً: بايتات تُرسل عبر 127.0.0.1 تُستقبل `muse: ...`)، فتفشل محادثة Gradle daemon بخطأ `Unexpected type tag 109` — حتى بعد تثبيت Gradle 8.12 محلياً وتعطيل الـ daemon. الحل: البناء من جهاز سالم نفسه (بعد `git pull`) أو من بيئة لا تعترض الـ TCP المحلي.
 
 ## 10) اختبار شامل قبل التسليم
 

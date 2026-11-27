@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "738097023310",
+    "project_id": "charity-platform-b7aa9",
+    "storage_bucket": "charity-platform-b7aa9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:738097023310:android:b4b5bb660116259248761f",
+        "android_client_info": {
+          "package_name": "com.charityplatform.charity_platform_mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "738097023310-ifeinjbt3kkesnr6h65nf7curpb86a2j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDdsDig531LkIrEI8B2IPQS69fOCVzHRqE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "738097023310-ifeinjbt3kkesnr6h65nf7curpb86a2j.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

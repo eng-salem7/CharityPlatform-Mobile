@@ -1,17 +1,10 @@
 // Firebase configuration for the Charity Platform app.
 //
-// TODO (REQUIRED BEFORE RUNNING THE APP): Replace every placeholder value
-// below with the real values of your Firebase project. Do NOT invent them:
-// create a Firebase project in the Firebase console (or run
-// `flutterfire configure` in the project directory once the project exists),
-// which will overwrite this file with the real values and generate the
-// matching `google-services.json` (Android) / `GoogleService-Info.plist`
-// (iOS) files. Until then the app compiles, but Firebase Auth / Firestore
-// calls will fail at runtime.
-//
-// The Android build also needs the `com.google.gms.google-services` Gradle
-// plugin (added by `flutterfire configure`) together with a real
-// `google-services.json` in `android/app/`.
+// Android is configured from the real `android/app/google-services.json`
+// (project charity-platform-b7aa9). Web / iOS / macOS / Windows still carry
+// TODO placeholders: they were not in google-services.json, so do NOT use
+// them — run `flutterfire configure` (after `firebase login`) to generate
+// them from the Firebase project instead of inventing values.
 
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
@@ -53,14 +46,14 @@ class DefaultFirebaseOptions {
     storageBucket: 'TODO-REPLACE-WITH-REAL-PROJECT-ID.firebasestorage.app',
   );
 
-  // TODO: replace with the real Android configuration from your Firebase
-  // project (the values in `android/app/google-services.json`).
+  // Android configuration from `android/app/google-services.json`
+  // (project charity-platform-b7aa9).
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'TODO-REPLACE-WITH-REAL-ANDROID-API-KEY',
-    appId: 'TODO-REPLACE-WITH-REAL-ANDROID-APP-ID',
-    messagingSenderId: 'TODO-REPLACE-WITH-REAL-SENDER-ID',
-    projectId: 'TODO-REPLACE-WITH-REAL-PROJECT-ID',
-    storageBucket: 'TODO-REPLACE-WITH-REAL-PROJECT-ID.firebasestorage.app',
+    apiKey: 'AIzaSyDdsDig531LkIrEI8B2IPQS69fOCVzHRqE',
+    appId: '1:738097023310:android:b4b5bb660116259248761f',
+    messagingSenderId: '738097023310',
+    projectId: 'charity-platform-b7aa9',
+    storageBucket: 'charity-platform-b7aa9.firebasestorage.app',
   );
 
   // TODO: replace with the real iOS configuration from your Firebase project.
