@@ -1,8 +1,17 @@
-import '../core/constants/api_constants.dart';
+import '../core/firebase/firestore_service.dart';
 
 class FamilyModel {
   final int id;
+
+  /// Firestore document id — null for legacy data.
+  final String? docId;
   final int charityOrganizationId;
+
+  /// Firebase Auth UID of the charity user who owns this family — used
+  /// by the Firestore security rules (the integer
+  /// [charityOrganizationId] alone cannot be compared with
+  /// `request.auth.uid` in rules).
+  final String? charityUid;
   final String familyName;
   final int membersCount;
   final String? phone;
@@ -14,7 +23,9 @@ class FamilyModel {
 
   FamilyModel({
     required this.id,
+    this.docId,
     required this.charityOrganizationId,
+    this.charityUid,
     required this.familyName,
     this.membersCount = 1,
     this.phone,
@@ -25,35 +36,25 @@ class FamilyModel {
     this.createdAt,
   });
 
-  String? get fullFrontImageUrl => _resolveImageUrl(idCardFrontImage);
-  String? get fullBackImageUrl => _resolveImageUrl(idCardBackImage);
-
-  static String? _resolveImageUrl(String? path) {
-    if (path == null || path.isEmpty) return null;
-    if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:image')) {
-      return path;
-    }
-    if (path.startsWith('/')) {
-      final baseHost = ApiConstants.baseUrl.replaceAll('/api', '');
-      return '$baseHost$path';
-    }
-    return path;
-  }
+  /// ID images are stored as Firebase Storage download URLs, used as-is.
+  String? get fullFrontImageUrl => idCardFrontImage;
+  String? get fullBackImageUrl => idCardBackImage;
 
   factory FamilyModel.fromJson(Map<String, dynamic> json) {
     return FamilyModel(
-      id: json['id'] ?? 0,
-      charityOrganizationId: json['charityOrganizationId'] ?? 0,
+      id: FirestoreService.parseInt(json['id']),
+      docId: json['docId'] as String?,
+      charityOrganizationId:
+          FirestoreService.parseInt(json['charityOrganizationId']),
+      charityUid: json['charityUid'] as String?,
       familyName: json['familyName'] ?? '',
-      membersCount: json['membersCount'] ?? 1,
+      membersCount: FirestoreService.parseInt(json['membersCount'], 1),
       phone: json['phone'],
       address: json['address'],
       idCardFrontImage: json['idCardFrontImage'],
       idCardBackImage: json['idCardBackImage'],
       status: json['status'] ?? 'Active',
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      createdAt: FirestoreService.parseDate(json['createdAt']),
     );
   }
 
@@ -61,6 +62,7 @@ class FamilyModel {
     return {
       'id': id,
       'charityOrganizationId': charityOrganizationId,
+      'charityUid': charityUid,
       'familyName': familyName,
       'membersCount': membersCount,
       'phone': phone,

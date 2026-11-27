@@ -1,7 +1,10 @@
-import '../core/constants/api_constants.dart';
+import '../core/firebase/firestore_service.dart';
 
 class ChatMessageModel {
   final int id;
+
+  /// Firestore document id — null for legacy data.
+  final String? docId;
   final int requestId;
   final int senderId;
   final String senderName;
@@ -17,8 +20,12 @@ class ChatMessageModel {
   final DateTime createdAt;
   final bool isMe;
 
+  /// Firebase Auth UID of the sender (used to compute [isMe]).
+  final String? senderUid;
+
   ChatMessageModel({
     required this.id,
+    this.docId,
     required this.requestId,
     required this.senderId,
     required this.senderName,
@@ -33,41 +40,34 @@ class ChatMessageModel {
     this.isRead = false,
     required this.createdAt,
     required this.isMe,
+    this.senderUid,
   });
 
-  String? get fullMediaUrl {
-    if (mediaUrl == null || mediaUrl!.isEmpty) return null;
-    if (mediaUrl!.startsWith('http://') ||
-        mediaUrl!.startsWith('https://') ||
-        mediaUrl!.startsWith('data:image')) {
-      return mediaUrl;
-    }
-    if (mediaUrl!.startsWith('/')) {
-      final baseHost = ApiConstants.baseUrl.replaceAll('/api', '');
-      return '$baseHost$mediaUrl';
-    }
-    return mediaUrl;
-  }
+  /// Media is stored as a Firebase Storage download URL (or a base64 data
+  /// URI for locally cached media), so the stored value is used as-is.
+  String? get fullMediaUrl => mediaUrl;
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
     return ChatMessageModel(
-      id: json['id'] ?? 0,
-      requestId: json['requestId'] ?? 0,
-      senderId: json['senderId'] ?? 0,
+      id: FirestoreService.parseInt(json['id']),
+      docId: json['docId'] as String?,
+      requestId: FirestoreService.parseInt(json['requestId']),
+      senderId: FirestoreService.parseInt(json['senderId']),
       senderName: json['senderName'] ?? '',
       senderAvatar: json['senderAvatar'],
-      receiverId: json['receiverId'] ?? 0,
+      receiverId: FirestoreService.parseInt(json['receiverId']),
       content: json['content'],
       messageType: json['messageType'] ?? 'text',
       mediaUrl: json['mediaUrl'],
-      duration: json['duration'],
+      duration: json['duration'] is int
+          ? json['duration'] as int
+          : int.tryParse(json['duration']?.toString() ?? ''),
       isViewOnce: json['isViewOnce'] ?? false,
       isOpened: json['isOpened'] ?? false,
       isRead: json['isRead'] ?? false,
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+      createdAt: FirestoreService.parseDateOrNow(json['createdAt']),
       isMe: json['isMe'] ?? false,
+      senderUid: json['senderUid'] as String?,
     );
   }
 
@@ -88,6 +88,7 @@ class ChatMessageModel {
       'isRead': isRead,
       'createdAt': createdAt.toIso8601String(),
       'isMe': isMe,
+      'senderUid': senderUid,
     };
   }
 }
@@ -123,20 +124,19 @@ class ChatConversationModel {
 
   factory ChatConversationModel.fromJson(Map<String, dynamic> json) {
     return ChatConversationModel(
-      requestId: json['requestId'] ?? 0,
-      donationId: json['donationId'] ?? 0,
+      requestId: FirestoreService.parseInt(json['requestId']),
+      donationId: FirestoreService.parseInt(json['donationId']),
       donationTitle: json['donationTitle'] ?? '',
       requestStatus: json['requestStatus'] ?? '',
-      otherUserId: json['otherUserId'] ?? 0,
+      otherUserId: FirestoreService.parseInt(json['otherUserId']),
       otherUserName: json['otherUserName'] ?? '',
       otherUserAvatar: json['otherUserAvatar'],
       otherUserPhone: json['otherUserPhone'],
       otherUserRole: json['otherUserRole'] ?? '',
       lastMessage: json['lastMessage'],
-      lastMessageTime: json['lastMessageTime'] != null
-          ? DateTime.tryParse(json['lastMessageTime'].toString()) ?? DateTime.now()
-          : DateTime.now(),
-      unreadCount: json['unreadCount'] ?? 0,
+      lastMessageTime:
+          FirestoreService.parseDateOrNow(json['lastMessageTime']),
+      unreadCount: FirestoreService.parseInt(json['unreadCount']),
     );
   }
 }

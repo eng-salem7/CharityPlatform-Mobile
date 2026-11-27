@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/network/api_service.dart';
-import '../../core/network/network_discovery_service.dart';
 import '../widgets/app_logo.dart';
 import '../auth/login_view.dart';
 
@@ -44,9 +42,8 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
 
     _animationController.forward();
 
-    // Initialize API & trigger auto IP discovery in background during splash screen
-    ApiService().initToken();
-    NetworkDiscoveryService().autoDiscoverServer();
+    // Firebase is initialised in main.dart; no LAN server discovery is
+    // needed any more.
 
     // 4 Seconds Timer as requested by user
     Timer(const Duration(seconds: 4), () {

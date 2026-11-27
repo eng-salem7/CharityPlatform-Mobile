@@ -1,13 +1,15 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../core/network/api_service.dart';
-import '../core/constants/api_constants.dart';
+
+import '../core/firebase/firestore_service.dart';
 import '../models/charity_model.dart';
+import '../models/donation_model.dart';
 import '../models/family_model.dart';
 import 'donation_controller.dart';
 
+/// Charity profile, families and distributions backed by Firestore
+/// collections `charities`, `families` and `distributions`.
 class CharityController extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
-
   CharityModel? _charityProfile;
   List<FamilyModel> _families = [];
   bool _isLoading = false;
@@ -19,8 +21,12 @@ class CharityController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   CharityController() {
-    fetchCharityProfile();
-    fetchFamilies();
+    _init();
+  }
+
+  Future<void> _init() async {
+    await fetchCharityProfile();
+    await fetchFamilies();
   }
 
   Future<void> fetchCharityProfile() async {
@@ -29,11 +35,22 @@ class CharityController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.get(ApiConstants.charityProfile);
-      if (response.isSuccess && response.data != null) {
-        _charityProfile = CharityModel.fromJson(response.data);
+      final myId = await FirestoreService.currentUserIntId();
+      if (myId == null) {
+        _charityProfile = null;
       } else {
-        _errorMessage = response.errorMessage;
+        final snap = await FirestoreService.db
+            .collection('charities')
+            .where('userId', isEqualTo: myId)
+            .limit(1)
+            .get();
+        if (snap.docs.isNotEmpty) {
+          final data = Map<String, dynamic>.from(snap.docs.first.data());
+          data['docId'] = snap.docs.first.id;
+          _charityProfile = CharityModel.fromJson(data);
+        } else {
+          _charityProfile = null;
+        }
       }
     } catch (e) {
       _errorMessage = 'خطأ في جلب بيانات الجمعية: $e';
@@ -49,14 +66,18 @@ class CharityController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.get(ApiConstants.families);
-      if (response.isSuccess && response.data is List) {
-        _families = (response.data as List)
-            .map((item) => FamilyModel.fromJson(item))
-            .toList();
-      } else {
-        _errorMessage = response.errorMessage;
+      Query<Map<String, dynamic>> query =
+          FirestoreService.db.collection('families');
+      final profileId = _charityProfile?.id;
+      if (profileId != null) {
+        query = query.where('charityOrganizationId', isEqualTo: profileId);
       }
+      final snap = await query.orderBy('createdAt', descending: true).get();
+      _families = snap.docs.map((doc) {
+        final data = Map<String, dynamic>.from(doc.data());
+        data['docId'] = doc.id;
+        return FamilyModel.fromJson(data);
+      }).toList();
     } catch (e) {
       _errorMessage = 'خطأ في جلب الأسر المستفيدة: $e';
     } finally {
@@ -80,29 +101,36 @@ class CharityController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final body = <String, dynamic>{
-        'familyName': familyName,
-        'membersCount': membersCount,
-        'status': status,
-        'phone': phone?.trim(),
-        'address': address?.trim(),
-        'idCardFrontImage': idCardFrontImage,
-        'idCardBackImage': idCardBackImage,
-        'charityOrganizationId': charityId ?? _charityProfile?.id ?? 1,
-      };
+      final docRef = FirestoreService.db.collection('families').doc();
+      final frontUrl = await FirestoreService.uploadImage(
+        storagePath: 'families/${docRef.id}/id_front.jpg',
+        base64Data: idCardFrontImage,
+      );
+      final backUrl = await FirestoreService.uploadImage(
+        storagePath: 'families/${docRef.id}/id_back.jpg',
+        base64Data: idCardBackImage,
+      );
 
-      final response = await _apiService.post(ApiConstants.families, body);
-      if (response.isSuccess) {
-        await fetchFamilies();
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر إضافة الأسرة';
-        _isLoading = false;
-        notifyListeners();
-        return false;
-      }
+      final family = FamilyModel(
+        id: FirestoreService.newIntId(),
+        docId: docRef.id,
+        charityOrganizationId: charityId ?? _charityProfile?.id ?? 1,
+        charityUid: FirestoreService.currentUid,
+        familyName: familyName,
+        membersCount: membersCount,
+        phone: phone?.trim(),
+        address: address?.trim(),
+        idCardFrontImage:
+            frontUrl.isEmpty ? idCardFrontImage : frontUrl,
+        idCardBackImage: backUrl.isEmpty ? idCardBackImage : backUrl,
+        status: status,
+        createdAt: DateTime.now(),
+      );
+      await docRef.set(family.toJson());
+      await fetchFamilies();
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'خطأ أثناء إضافة الأسرة: $e';
       _isLoading = false;
@@ -117,18 +145,22 @@ class CharityController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.delete('${ApiConstants.families}/$familyId');
-      if (response.isSuccess) {
-        _families.removeWhere((f) => f.id == familyId);
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر حذف الأسرة';
+      String? docId;
+      for (final f in _families) {
+        if (f.id == familyId && f.docId != null) docId = f.docId;
+      }
+      docId ??= await FirestoreService.findDocId('families', familyId);
+      if (docId == null) {
+        _errorMessage = 'تعذر العثور على الأسرة';
         _isLoading = false;
         notifyListeners();
         return false;
       }
+      await FirestoreService.db.collection('families').doc(docId).delete();
+      _families.removeWhere((f) => f.id == familyId);
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'خطأ أثناء حذف الأسرة: $e';
       _isLoading = false;
@@ -150,25 +182,29 @@ class CharityController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final body = {
+      final charityOrganizationId = charityId ?? _charityProfile?.id ?? 1;
+      await FirestoreService.db.collection('distributions').add({
+        'id': FirestoreService.newIntId(),
         'donationId': donationId,
         'familyId': familyId,
-        'charityOrganizationId': charityId ?? _charityProfile?.id ?? 1,
+        'charityOrganizationId': charityOrganizationId,
         'distributionNotes': distributionNotes ?? notes,
-      };
+        'createdAt': DateTime.now().toIso8601String(),
+      });
 
-      final response = await _apiService.post(ApiConstants.distribute, body);
-      if (response.isSuccess) {
-        await donationController.fetchDonations();
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر تسجيل التوزيع';
-        _isLoading = false;
-        notifyListeners();
-        return false;
+      final donationDocId =
+          await FirestoreService.findDocId('donations', donationId);
+      if (donationDocId != null) {
+        await FirestoreService.db
+            .collection('donations')
+            .doc(donationDocId)
+            .update({'status': DonationStatus.delivered.toApiString()});
       }
+
+      await donationController.fetchDonations();
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'خطأ أثناء توزيع التبرع: $e';
       _isLoading = false;

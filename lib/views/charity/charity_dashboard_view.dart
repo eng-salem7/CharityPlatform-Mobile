@@ -163,7 +163,21 @@ class CharityDashboardView extends StatelessWidget {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 10),
-                  ...charityController.families.take(3).map((f) => Card(
+                  if (charityController.families.isEmpty)
+                    const Card(
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.family_restroom,
+                          color: AppColors.primary,
+                        ),
+                        title: Text('لا توجد أسر مسجلة بعد'),
+                        subtitle: Text(
+                          'سجّل أول أسرة مستفيدة من زر «إدارة الأسر» أعلاه',
+                        ),
+                      ),
+                    )
+                  else
+                    ...charityController.families.take(3).map((f) => Card(
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           leading: const Icon(Icons.person_pin, color: AppColors.primary),

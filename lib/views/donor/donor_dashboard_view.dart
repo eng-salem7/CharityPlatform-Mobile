@@ -165,6 +165,7 @@ class DonorDashboardView extends StatelessWidget {
                         );
                       },
                       trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           if (donation.status == DonationStatus.available)

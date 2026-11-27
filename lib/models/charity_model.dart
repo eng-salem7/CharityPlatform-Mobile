@@ -1,5 +1,10 @@
+import '../core/firebase/firestore_service.dart';
+
 class CharityModel {
   final int id;
+
+  /// Firestore document id — null for legacy data.
+  final String? docId;
   final int userId;
   final String name;
   final String email;
@@ -10,6 +15,7 @@ class CharityModel {
 
   CharityModel({
     required this.id,
+    this.docId,
     required this.userId,
     required this.name,
     required this.email,
@@ -21,16 +27,15 @@ class CharityModel {
 
   factory CharityModel.fromJson(Map<String, dynamic> json) {
     return CharityModel(
-      id: json['id'] ?? 0,
-      userId: json['userId'] ?? 0,
+      id: FirestoreService.parseInt(json['id']),
+      docId: json['docId'] as String?,
+      userId: FirestoreService.parseInt(json['userId']),
       name: json['name'] ?? '',
       email: json['email'] ?? '',
       phone: json['phone'],
       licenseNumber: json['licenseNumber'] ?? '',
       description: json['description'],
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      createdAt: FirestoreService.parseDate(json['createdAt']),
     );
   }
 

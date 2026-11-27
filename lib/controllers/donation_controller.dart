@@ -1,11 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../core/network/api_service.dart';
-import '../core/constants/api_constants.dart';
+
+import '../core/firebase/firestore_service.dart';
 import '../models/donation_model.dart';
 
+/// Donations backed by the `donations` Firestore collection.
+/// Donation images are uploaded to Firebase Storage under
+/// `donations/{documentId}/image_{index}.jpg` and their download URLs are
+/// stored in the embedded `images` list of the donation document.
 class DonationController extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
-
   List<DonationModel> _donations = [];
   List<DonationModel> _myDonations = [];
   bool _isLoading = false;
@@ -43,22 +46,38 @@ class DonationController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static DonationModel _fromDoc(
+      DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = Map<String, dynamic>.from(doc.data() ?? {});
+    data['docId'] = doc.id;
+    return DonationModel.fromJson(data);
+  }
+
+  Future<String?> _docIdFor(int donationId) async {
+    final local = _donations.where((d) => d.id == donationId).toList();
+    if (local.isNotEmpty && local.first.docId != null) {
+      return local.first.docId;
+    }
+    final mine = _myDonations.where((d) => d.id == donationId).toList();
+    if (mine.isNotEmpty && mine.first.docId != null) {
+      return mine.first.docId;
+    }
+    return FirestoreService.findDocId('donations', donationId);
+  }
+
   Future<void> fetchDonations() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final response = await _apiService.get(ApiConstants.donations);
-      if (response.isSuccess && response.data is List) {
-        _donations = (response.data as List)
-            .map((item) => DonationModel.fromJson(item))
-            .toList();
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر جلب التبرعات من قاعدة البيانات';
-      }
+      final snap = await FirestoreService.db
+          .collection('donations')
+          .orderBy('createdAt', descending: true)
+          .get();
+      _donations = snap.docs.map(_fromDoc).toList();
     } catch (e) {
-      _errorMessage = 'خطأ في الاتصال بالخادم: $e';
+      _errorMessage = 'تعذر جلب التبرعات من قاعدة البيانات: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -71,17 +90,22 @@ class DonationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.get(ApiConstants.myDonations);
-      if (response.isSuccess && response.data is List) {
-        _myDonations = (response.data as List)
-            .map((item) => DonationModel.fromJson(item))
-            .toList();
-      } else if (donorId != null) {
-        _myDonations = _donations.where((d) => d.donorId == donorId).toList();
+      final id = donorId ?? await FirestoreService.currentUserIntId();
+      if (id == null) {
+        _myDonations = [];
+      } else {
+        final snap = await FirestoreService.db
+            .collection('donations')
+            .where('donorId', isEqualTo: id)
+            .orderBy('createdAt', descending: true)
+            .get();
+        _myDonations = snap.docs.map(_fromDoc).toList();
       }
     } catch (e) {
       if (donorId != null) {
         _myDonations = _donations.where((d) => d.donorId == donorId).toList();
+      } else {
+        _errorMessage = 'تعذر جلب تبرعاتي: $e';
       }
     } finally {
       _isLoading = false;
@@ -106,39 +130,54 @@ class DonationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final images = <String>[];
+      final docRef =
+          FirestoreService.db.collection('donations').doc();
+      final rawImages = <String>[];
       if (imageUrl != null && imageUrl.isNotEmpty) {
-        images.add(imageUrl);
+        rawImages.add(imageUrl);
       }
       if (imageBase64List != null) {
-        images.addAll(imageBase64List);
+        rawImages.addAll(imageBase64List);
       }
 
-      final body = {
-        'productName': productName,
-        'description': description,
-        'quantity': quantity,
-        'expiryDate': expiryDate?.toIso8601String(),
-        'pickupLocation': pickupLocation,
-        'pickupTime': pickupTime?.toIso8601String(),
-        'donorId': donorId,
-        'donorName': donorName,
-        'images': images,
-      };
-
-      final response = await _apiService.post(ApiConstants.donations, body);
-      if (response.isSuccess) {
-        await fetchDonations();
-        await fetchMyDonations(donorId);
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر حفظ التبرع في قاعدة البيانات';
-        _isLoading = false;
-        notifyListeners();
-        return false;
+      final images = <DonationImageModel>[];
+      final donationId = FirestoreService.newIntId();
+      for (var i = 0; i < rawImages.length; i++) {
+        final uploaded = await FirestoreService.uploadImage(
+          storagePath: 'donations/${docRef.id}/image_$i.jpg',
+          base64Data: rawImages[i],
+        );
+        images.add(DonationImageModel(
+          id: i + 1,
+          donationId: donationId,
+          imageUrl: uploaded.isEmpty ? rawImages[i] : uploaded,
+          isPrimary: i == 0,
+          createdAt: DateTime.now(),
+        ));
       }
+
+      final donation = DonationModel(
+        id: donationId,
+        docId: docRef.id,
+        productName: productName,
+        description: description,
+        quantity: quantity,
+        expiryDate: expiryDate,
+        pickupLocation: pickupLocation,
+        pickupTime: pickupTime,
+        status: DonationStatus.available,
+        donorId: donorId,
+        donorName: donorName,
+        donorUid: FirestoreService.currentUid,
+        createdAt: DateTime.now(),
+        images: images,
+      );
+      await docRef.set(donation.toJson());
+      await fetchDonations();
+      await fetchMyDonations(donorId);
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'خطأ أثناء إضافة التبرع: $e';
       _isLoading = false;
@@ -153,22 +192,21 @@ class DonationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.put(
-        '${ApiConstants.donations}/$donationId/status',
-        {'status': newStatus.name},
-      );
-
-      if (response.isSuccess) {
-        await fetchDonations();
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر تحديث حالة التبرع';
+      final docId = await _docIdFor(donationId);
+      if (docId == null) {
+        _errorMessage = 'تعذر العثور على التبرع';
         _isLoading = false;
         notifyListeners();
         return false;
       }
+      await FirestoreService.db
+          .collection('donations')
+          .doc(docId)
+          .update({'status': newStatus.toApiString()});
+      await fetchDonations();
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'خطأ أثناء تحديث التبرع: $e';
       _isLoading = false;
@@ -183,19 +221,19 @@ class DonationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.delete('${ApiConstants.donations}/$donationId');
-      if (response.isSuccess) {
-        _donations.removeWhere((d) => d.id == donationId);
-        _myDonations.removeWhere((d) => d.id == donationId);
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر حذف التبرع';
+      final docId = await _docIdFor(donationId);
+      if (docId == null) {
+        _errorMessage = 'تعذر العثور على التبرع';
         _isLoading = false;
         notifyListeners();
         return false;
       }
+      await FirestoreService.db.collection('donations').doc(docId).delete();
+      _donations.removeWhere((d) => d.id == donationId);
+      _myDonations.removeWhere((d) => d.id == donationId);
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'خطأ أثناء حذف التبرع: $e';
       _isLoading = false;

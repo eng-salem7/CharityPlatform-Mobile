@@ -1,0 +1,196 @@
+// ============================================================
+// Firestore Security Rules — CharityPlatform-Mobile (منصة الخير)
+// قواعد أمان Firestore لتطبيق منصة الخير
+// ============================================================
+// HOW TO USE / طريقة الاستخدام:
+//   - Do NOT deploy yet: no Firebase project exists for this app.
+//     لا تنشر هذه القواعد بعد — لا يوجد مشروع Firebase حتى الآن.
+//   - After creating the project, deploy with:
+//       firebase deploy --only firestore:rules
+//     (or paste the file content in Firebase Console > Firestore > Rules)
+//   - These rules match the app code: every new document stamps the
+//     owner's Firebase UID (donorUid / beneficiaryUid / charityUid /
+//     recipientUid / senderUid), because the legacy integer ids
+//     (donorId, beneficiaryId, ...) cannot be compared with
+//     `request.auth.uid` inside rules.
+//
+// SUMMARY / ملخص القواعد:
+//   - users: each user reads/writes only their own users/{uid} doc.
+//   - donations / requests: readable by any signed-in user, writable
+//     only by their owners (donor / beneficiary); donation status may
+//     also be changed by the request flow (status-only updates).
+//   - charities: readable by signed-in users; a charity profile is
+//     managed only by its owner user.
+//   - families: managed only by the charity that owns them.
+//   - notifications: readable/updatable only by the recipient.
+//   - distributions: created by charities, readable by signed-in users.
+//   - chats: only the two participants of a request (donor +
+//     beneficiary) may read/write its messages.
+//   - Admin (role == 'Admin' in their users doc) can read everything
+//     and delete users / donations / requests.
+// ============================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers / دوال مساعدة ----------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // The caller's own users/{uid} document (created at sign-in).
+    function myUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Role stored in users/{uid}.role: 'Donor' | 'Beneficiary' |
+    // 'Charity' | 'Admin' (see UserModel.toApiString()).
+    function myRole() {
+      return myUserDoc().data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && myRole() == 'Admin';
+    }
+
+    function isCharity() {
+      return isSignedIn() && myRole() == 'Charity';
+    }
+
+    // Legacy integer id of the caller (stable FNV-1a hash of the UID),
+    // used only where a document stores no UID field (charities.userId).
+    function myIntId() {
+      return myUserDoc().data.id;
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isSignedIn() && request.auth.uid == uid;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- donations ----------
+    match /donations/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.donorUid == request.auth.uid
+        && request.resource.data.donorId == myIntId();
+      // Owner or admin may edit/delete. Anyone signed in may change
+      // ONLY the status field: the request flow moves a donation
+      // (available -> reserved -> delivered, or back to available)
+      // and the acting user is not always the donor (e.g. a
+      // beneficiary cancelling their request, or a charity
+      // distributing it), so full edits stay owner-only.
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.donorUid == request.auth.uid)
+        || (isSignedIn()
+          && request.resource.data.diff(resource.data).changedKeys().hasOnly(['status']));
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.donorUid == request.auth.uid);
+    }
+
+    // ---------- requests ----------
+    match /requests/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.beneficiaryUid == request.auth.uid;
+      allow update: if isAdmin()
+        || (isSignedIn()
+          && (resource.data.beneficiaryUid == request.auth.uid
+            || resource.data.donorUid == request.auth.uid));
+      allow delete: if isAdmin()
+        || (isSignedIn()
+          && resource.data.beneficiaryUid == request.auth.uid);
+    }
+
+    // ---------- charities ----------
+    match /charities/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == myIntId();
+      allow update, delete: if isAdmin()
+        || (isSignedIn() && resource.data.userId == myIntId());
+    }
+
+    // ---------- families ----------
+    // A charity manages only its own families (charityUid is stamped
+    // by the app when a family is added).
+    match /families/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.charityUid == request.auth.uid;
+      allow update, delete: if isAdmin()
+        || (isSignedIn()
+          && resource.data.charityUid == request.auth.uid);
+    }
+
+    // ---------- notifications ----------
+    // Only the recipient may read / mark-read / delete their own.
+    // The app creates them on behalf of other users, so any signed-in
+    // user may create one.
+    match /notifications/{docId} {
+      allow read: if isAdmin()
+        || (isSignedIn()
+          && resource.data.recipientUid == request.auth.uid);
+      allow create: if isSignedIn();
+      allow update: if isAdmin()
+        || (isSignedIn()
+          && resource.data.recipientUid == request.auth.uid);
+      allow delete: if isAdmin()
+        || (isSignedIn()
+          && resource.data.recipientUid == request.auth.uid);
+    }
+
+    // ---------- distributions ----------
+    // Created by a charity when it distributes a donation to a family.
+    match /distributions/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isCharity() || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- chats ----------
+    // Chat document chats/request_{requestId} holds
+    // `participantUids`: [donorUid, beneficiaryUid], stamped by the app
+    // when the first message is sent. Only those two may read/write
+    // the messages. Chats created before this field existed have no
+    // parent document, so they stay readable (legacy fallback) until
+    // a message stamps the participants.
+    match /chats/{chatId} {
+      function chatDoc() {
+        return get(/databases/$(database)/documents/chats/$(chatId));
+      }
+      function isParticipant() {
+        return isSignedIn()
+          && request.auth.uid in chatDoc().data.participantUids;
+      }
+      function isLegacyChat() {
+        return !exists(/databases/$(database)/documents/chats/$(chatId));
+      }
+
+      allow read: if isSignedIn() && (isLegacyChat() || isParticipant() || isAdmin());
+      // Creating the chat document stamps participantUids, so the
+      // creator must list themselves in it; later updates require
+      // being an existing participant.
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.participantUids;
+      allow update: if isSignedIn() && isParticipant();
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn()
+          && (isLegacyChat() || isParticipant() || isAdmin());
+        allow create: if isSignedIn()
+          && request.resource.data.senderUid == request.auth.uid
+          && (isLegacyChat() || isParticipant());
+        allow update, delete: if isAdmin()
+          || (isSignedIn()
+            && resource.data.senderUid == request.auth.uid);
+      }
+    }
+  }
+}

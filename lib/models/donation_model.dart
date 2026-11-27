@@ -1,4 +1,4 @@
-import '../core/network/api_service.dart';
+import '../core/firebase/firestore_service.dart';
 
 enum DonationStatus {
   available,
@@ -50,29 +50,17 @@ class DonationImageModel {
     this.createdAt,
   });
 
-  String get fullImageUrl {
-    if (imageUrl.isEmpty) return '';
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    }
-    if (imageUrl.startsWith('data:image') || !imageUrl.contains('/')) {
-      return imageUrl; // Raw base64 or data URI
-    }
-    // Relative path on backend like /uploads/donations/xyz.jpg
-    final serverRoot = ApiService().baseUrl.replaceAll(RegExp(r'/api/?$'), '');
-    final cleanPath = imageUrl.startsWith('/') ? imageUrl : '/$imageUrl';
-    return '$serverRoot$cleanPath';
-  }
+  /// Images are stored as Firebase Storage download URLs (or base64 data
+  /// URIs for locally cached images), so the stored value is used as-is.
+  String get fullImageUrl => imageUrl;
 
   factory DonationImageModel.fromJson(Map<String, dynamic> json) {
     return DonationImageModel(
-      id: json['id'] ?? 0,
-      donationId: json['donationId'] ?? 0,
+      id: FirestoreService.parseInt(json['id']),
+      donationId: FirestoreService.parseInt(json['donationId']),
       imageUrl: json['imageUrl'] ?? '',
       isPrimary: json['isPrimary'] ?? false,
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      createdAt: FirestoreService.parseDate(json['createdAt']),
     );
   }
 
@@ -89,6 +77,9 @@ class DonationImageModel {
 
 class DonationModel {
   final int id;
+
+  /// Firestore document id — null for legacy data.
+  final String? docId;
   final String productName;
   final String? description;
   final int quantity;
@@ -98,11 +89,17 @@ class DonationModel {
   final DonationStatus status;
   final int donorId;
   final String donorName;
+
+  /// Firebase Auth UID of the donor — used by the Firestore security
+  /// rules to prove ownership (the legacy integer [donorId] alone
+  /// cannot be compared with `request.auth.uid` in rules).
+  final String? donorUid;
   final DateTime createdAt;
   final List<DonationImageModel> images;
 
   DonationModel({
     required this.id,
+    this.docId,
     required this.productName,
     this.description,
     this.quantity = 1,
@@ -112,6 +109,7 @@ class DonationModel {
     this.status = DonationStatus.available,
     required this.donorId,
     this.donorName = '',
+    this.donorUid,
     required this.createdAt,
     this.images = const [],
   });
@@ -120,28 +118,25 @@ class DonationModel {
     var imagesList = <DonationImageModel>[];
     if (json['images'] != null && json['images'] is List) {
       imagesList = (json['images'] as List)
-          .map((img) => DonationImageModel.fromJson(img))
+          .map((img) => DonationImageModel.fromJson(
+              (img as Map).cast<String, dynamic>()))
           .toList();
     }
 
     return DonationModel(
-      id: json['id'] ?? 0,
+      id: FirestoreService.parseInt(json['id']),
+      docId: json['docId'] as String?,
       productName: json['productName'] ?? '',
       description: json['description'],
-      quantity: json['quantity'] ?? 1,
-      expiryDate: json['expiryDate'] != null
-          ? DateTime.tryParse(json['expiryDate'].toString())
-          : null,
+      quantity: FirestoreService.parseInt(json['quantity'], 1),
+      expiryDate: FirestoreService.parseDate(json['expiryDate']),
       pickupLocation: json['pickupLocation'],
-      pickupTime: json['pickupTime'] != null
-          ? DateTime.tryParse(json['pickupTime'].toString())
-          : null,
+      pickupTime: FirestoreService.parseDate(json['pickupTime']),
       status: DonationStatus.fromString(json['status']),
-      donorId: json['donorId'] ?? 0,
+      donorId: FirestoreService.parseInt(json['donorId']),
       donorName: json['donorName'] ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'].toString())
-          : DateTime.now(),
+      donorUid: json['donorUid'] as String?,
+      createdAt: FirestoreService.parseDateOrNow(json['createdAt']),
       images: imagesList,
     );
   }
@@ -158,6 +153,7 @@ class DonationModel {
       'status': status.toApiString(),
       'donorId': donorId,
       'donorName': donorName,
+      'donorUid': donorUid,
       'createdAt': createdAt.toIso8601String(),
       'images': images.map((e) => e.toJson()).toList(),
     };

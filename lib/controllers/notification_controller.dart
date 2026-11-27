@@ -1,11 +1,15 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../core/constants/api_constants.dart';
-import '../core/network/api_service.dart';
+
+import '../core/firebase/firestore_service.dart';
 import '../models/notification_model.dart';
 
+/// Notifications backed by the `notifications` Firestore collection.
+/// Only the signed-in user's notifications are fetched — by their
+/// Firebase UID (`recipientUid`), which is also what the Firestore
+/// security rules check, so the query is provably allowed by the rules.
+/// (Documents created before `recipientUid` existed are not listed.)
 class NotificationController extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
-
   List<NotificationModel> _notifications = [];
   int _unreadCount = 0;
   bool _isLoading = false;
@@ -20,17 +24,37 @@ class NotificationController extends ChangeNotifier {
     fetchNotifications();
   }
 
+  static NotificationModel _fromDoc(
+      DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = Map<String, dynamic>.from(doc.data() ?? {});
+    data['docId'] = doc.id;
+    return NotificationModel.fromJson(data);
+  }
+
+  Future<String?> _docIdFor(int notificationId) async {
+    for (final n in _notifications) {
+      if (n.id == notificationId && n.docId != null) return n.docId;
+    }
+    return FirestoreService.findDocId('notifications', notificationId);
+  }
+
   Future<void> fetchNotifications() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final response = await _apiService.get(ApiConstants.notifications);
-      if (response.isSuccess && response.data is List) {
-        _notifications = (response.data as List)
-            .map((item) => NotificationModel.fromJson(item))
-            .toList();
+      final uid = FirestoreService.currentUid;
+      if (uid == null) {
+        _notifications = [];
+        _unreadCount = 0;
+      } else {
+        final snap = await FirestoreService.db
+            .collection('notifications')
+            .where('recipientUid', isEqualTo: uid)
+            .orderBy('createdAt', descending: true)
+            .get();
+        _notifications = snap.docs.map(_fromDoc).toList();
         _unreadCount = _notifications.where((n) => !n.isRead).length;
       }
     } catch (e) {
@@ -49,7 +73,13 @@ class NotificationController extends ChangeNotifier {
       notifyListeners();
 
       try {
-        await _apiService.put('${ApiConstants.notifications}/$notificationId/read', {});
+        final docId = await _docIdFor(notificationId);
+        if (docId != null) {
+          await FirestoreService.db
+              .collection('notifications')
+              .doc(docId)
+              .update({'isRead': true});
+        }
       } catch (_) {}
     }
   }
@@ -62,7 +92,17 @@ class NotificationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _apiService.put(ApiConstants.notificationsMarkAllRead, {});
+      final batch = FirestoreService.db.batch();
+      for (final n in _notifications) {
+        final docId = await _docIdFor(n.id);
+        if (docId != null) {
+          batch.update(
+            FirestoreService.db.collection('notifications').doc(docId),
+            {'isRead': true},
+          );
+        }
+      }
+      await batch.commit();
     } catch (_) {}
   }
 
@@ -72,7 +112,13 @@ class NotificationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _apiService.delete('${ApiConstants.notifications}/$notificationId');
+      final docId = await _docIdFor(notificationId);
+      if (docId != null) {
+        await FirestoreService.db
+            .collection('notifications')
+            .doc(docId)
+            .delete();
+      }
     } catch (_) {}
   }
 }

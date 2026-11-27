@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../core/constants/app_colors.dart';
+import '../../models/user_model.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/app_logo.dart';
@@ -52,7 +53,7 @@ class _LoginViewState extends State<LoginView> {
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
             action: SnackBarAction(
-              label: 'إعدادات السيرفر',
+              label: 'حالة الاتصال',
               textColor: Colors.white,
               onPressed: () => ServerConfigDialog.show(context),
             ),
@@ -60,6 +61,123 @@ class _LoginViewState extends State<LoginView> {
         );
       }
     }
+  }
+
+  /// Google Sign-In. First-time Google users pick their account type
+  /// (donor by default) before signing in; existing users keep the role
+  /// already stored for them in Firestore.
+  void _onGoogleSignIn() async {
+    FocusScope.of(context).unfocus();
+
+    final selectedRole = await _showGoogleRoleDialog();
+    if (selectedRole == null || !mounted) return;
+
+    final authController = context.read<AuthController>();
+    final success =
+        await authController.signInWithGoogle(role: selectedRole);
+    if (success && mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainLayoutView()),
+      );
+    } else if (mounted && authController.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authController.errorMessage!),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  /// Lets a first-time Google user choose their account type. Returns
+  /// null when the dialog is dismissed without a choice.
+  Future<UserRole?> _showGoogleRoleDialog() async {
+    var selected = UserRole.donor;
+    return showDialog<UserRole>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text('نوع الحساب'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'اختر نوع حسابك في منصة الخير (يُستخدم عند إنشاء حسابك لأول مرة بحساب Google):',
+                style: TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              RadioGroup<UserRole>(
+                groupValue: selected,
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => selected = value);
+                  }
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RadioListTile<UserRole>(
+                      value: UserRole.donor,
+                      title: const Row(
+                        children: [
+                          Icon(Icons.volunteer_activism,
+                              color: AppColors.primary, size: 20),
+                          SizedBox(width: 8),
+                          Text('متبرع'),
+                        ],
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: AppColors.primary,
+                    ),
+                    RadioListTile<UserRole>(
+                      value: UserRole.beneficiary,
+                      title: const Row(
+                        children: [
+                          Icon(Icons.person_pin_circle,
+                              color: AppColors.primary, size: 20),
+                          SizedBox(width: 8),
+                          Text('مستفيد'),
+                        ],
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: AppColors.primary,
+                    ),
+                    RadioListTile<UserRole>(
+                      value: UserRole.charity,
+                      title: const Row(
+                        children: [
+                          Icon(Icons.corporate_fare,
+                              color: AppColors.primary, size: 20),
+                          SizedBox(width: 8),
+                          Text('جمعية'),
+                        ],
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: AppColors.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, selected),
+              child: const Text('متابعة بحساب Google'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -75,7 +193,7 @@ class _LoginViewState extends State<LoginView> {
         actions: [
           IconButton(
             icon: const Icon(Icons.wifi_tethering_rounded, color: AppColors.primary),
-            tooltip: 'إعدادات اتصال السيرفر',
+            tooltip: 'حالة اتصال Firebase',
             onPressed: () => ServerConfigDialog.show(context),
           ),
         ],
@@ -193,6 +311,37 @@ class _LoginViewState extends State<LoginView> {
                   text: 'تسجيل الدخول',
                   onPressed: _onLogin,
                   isLoading: authController.isLoading,
+                ),
+                const SizedBox(height: 16),
+
+                // Divider
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'أو',
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.textSecondaryDark
+                              : AppColors.textSecondaryLight,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Google Sign-In (Firebase Auth). New Google users choose
+                // their account type in a dialog before signing in.
+                CustomButton(
+                  text: 'تسجيل الدخول بحساب Google',
+                  icon: Icons.account_circle_outlined,
+                  isOutlined: true,
+                  onPressed: authController.isLoading ? null : _onGoogleSignIn,
                 ),
                 const SizedBox(height: 24),
 

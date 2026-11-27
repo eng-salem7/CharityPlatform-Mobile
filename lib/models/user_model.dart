@@ -1,4 +1,4 @@
-import '../core/constants/api_constants.dart';
+import '../core/firebase/firestore_service.dart';
 
 enum UserRole {
   donor,
@@ -36,7 +36,14 @@ enum UserRole {
 }
 
 class UserModel {
+  /// Legacy integer id used by the UI (stable per Firebase UID).
   final int id;
+
+  /// Firestore document id (`users/{uid}`) — null for legacy data.
+  final String? docId;
+
+  /// Firebase Auth UID.
+  final String? uid;
   final String fullName;
   final String email;
   final String? phone;
@@ -47,8 +54,16 @@ class UserModel {
   final DateTime? createdAt;
   final String? token;
 
+  /// Firebase Storage download URLs of the ID documents uploaded at
+  /// registration (kept for the charity/admin verification flow).
+  final String? idFrontImageUrl;
+  final String? idBackImageUrl;
+  final String? selfieImageUrl;
+
   UserModel({
     required this.id,
+    this.docId,
+    this.uid,
     required this.fullName,
     required this.email,
     this.phone,
@@ -58,44 +73,39 @@ class UserModel {
     required this.role,
     this.createdAt,
     this.token,
+    this.idFrontImageUrl,
+    this.idBackImageUrl,
+    this.selfieImageUrl,
   });
 
-  String? get fullProfileImageUrl {
-    if (profileImage == null || profileImage!.isEmpty) return null;
-    if (profileImage!.startsWith('http://') ||
-        profileImage!.startsWith('https://') ||
-        profileImage!.startsWith('data:image')) {
-      return profileImage;
-    }
-    if (profileImage!.startsWith('/')) {
-      final baseHost = ApiConstants.baseUrl.replaceAll('/api', '');
-      return '$baseHost$profileImage';
-    }
-    return profileImage;
-  }
+  /// The profile image is stored as a Firebase Storage download URL (or a
+  /// base64 data URI for locally cached images), so it is used as-is.
+  String? get fullProfileImageUrl => profileImage;
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      id: json['id'] ?? json['userId'] ?? 0,
+      id: FirestoreService.parseInt(json['id'] ?? json['userId']),
+      docId: json['docId'] as String?,
+      uid: json['uid'] as String?,
       fullName: json['fullName'] ?? json['name'] ?? '',
       email: json['email'] ?? '',
       phone: json['phone'],
       address: json['address'],
-      dateOfBirth: json['dateOfBirth'] != null
-          ? DateTime.tryParse(json['dateOfBirth'].toString())
-          : null,
+      dateOfBirth: FirestoreService.parseDate(json['dateOfBirth']),
       profileImage: json['profileImage'],
       role: UserRole.fromString(json['role'] ?? 'Donor'),
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      createdAt: FirestoreService.parseDate(json['createdAt']),
       token: json['token'],
+      idFrontImageUrl: json['idFrontImageUrl'],
+      idBackImageUrl: json['idBackImageUrl'],
+      selfieImageUrl: json['selfieImageUrl'],
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'uid': uid,
       'fullName': fullName,
       'email': email,
       'phone': phone,
@@ -105,11 +115,16 @@ class UserModel {
       'role': role.toApiString(),
       'createdAt': createdAt?.toIso8601String(),
       'token': token,
+      'idFrontImageUrl': idFrontImageUrl,
+      'idBackImageUrl': idBackImageUrl,
+      'selfieImageUrl': selfieImageUrl,
     };
   }
 
   UserModel copyWith({
     int? id,
+    String? docId,
+    String? uid,
     String? fullName,
     String? email,
     String? phone,
@@ -119,9 +134,14 @@ class UserModel {
     UserRole? role,
     DateTime? createdAt,
     String? token,
+    String? idFrontImageUrl,
+    String? idBackImageUrl,
+    String? selfieImageUrl,
   }) {
     return UserModel(
       id: id ?? this.id,
+      docId: docId ?? this.docId,
+      uid: uid ?? this.uid,
       fullName: fullName ?? this.fullName,
       email: email ?? this.email,
       phone: phone ?? this.phone,
@@ -131,6 +151,9 @@ class UserModel {
       role: role ?? this.role,
       createdAt: createdAt ?? this.createdAt,
       token: token ?? this.token,
+      idFrontImageUrl: idFrontImageUrl ?? this.idFrontImageUrl,
+      idBackImageUrl: idBackImageUrl ?? this.idBackImageUrl,
+      selfieImageUrl: selfieImageUrl ?? this.selfieImageUrl,
     );
   }
 }

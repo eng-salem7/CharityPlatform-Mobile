@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 
 class AppImage extends StatelessWidget {
@@ -35,10 +34,13 @@ class AppImage extends StatelessWidget {
 
     var url = imageUrl!.trim();
 
-    // Resolve relative server paths
+    // Legacy relative server paths (e.g. "/uploads/...") no longer resolve
+    // to any server; show the placeholder instead of a broken image.
     if (url.startsWith('/')) {
-      final baseHost = ApiConstants.baseUrl.replaceAll('/api', '');
-      url = '$baseHost$url';
+      return ClipRRect(
+        borderRadius: effectiveRadius,
+        child: placeholder ?? _buildDefaultPlaceholder(context),
+      );
     }
 
     // 1. Base64 Data URL or Raw Base64 String

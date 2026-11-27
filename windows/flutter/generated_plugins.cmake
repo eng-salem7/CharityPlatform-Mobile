@@ -5,6 +5,10 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_windows
   file_selector_windows
+  firebase_core
+  cloud_firestore
+  firebase_auth
+  firebase_storage
   permission_handler_windows
   record_windows
 )

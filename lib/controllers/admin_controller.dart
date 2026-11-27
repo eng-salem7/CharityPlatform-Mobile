@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
-import '../core/network/api_service.dart';
-import '../core/constants/api_constants.dart';
+
+import '../core/firebase/firestore_service.dart';
 import '../models/admin_stats_model.dart';
 import '../models/user_model.dart';
 import 'donation_controller.dart';
 
+/// Admin statistics and user management backed by Firestore.
+///
+/// Statistics are computed with Firestore aggregate count queries over the
+/// `users`, `donations` and `requests` collections. Deleting a user removes
+/// their Firestore document only — Firebase Auth accounts of other users
+/// cannot be deleted from a client app.
 class AdminController extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
-
   AdminStatsModel _stats = AdminStatsModel();
   List<UserModel> _users = [];
   bool _isLoading = false;
@@ -23,18 +27,49 @@ class AdminController extends ChangeNotifier {
     fetchUsers();
   }
 
+  Future<int> _count(String collection,
+      {String? field, Object? equals}) async {
+    try {
+      final query = field == null
+          ? FirestoreService.db.collection(collection)
+          : FirestoreService.db
+              .collection(collection)
+              .where(field, isEqualTo: equals);
+      final snap = await query.count().get();
+      return snap.count ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<void> fetchStats() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final response = await _apiService.get(ApiConstants.adminStats);
-      if (response.isSuccess && response.data != null) {
-        _stats = AdminStatsModel.fromJson(response.data);
-      } else {
-        _errorMessage = response.errorMessage;
-      }
+      final results = await Future.wait([
+        _count('users'),
+        _count('users', field: 'role', equals: 'Donor'),
+        _count('users', field: 'role', equals: 'Beneficiary'),
+        _count('users', field: 'role', equals: 'Charity'),
+        _count('donations'),
+        _count('donations', field: 'status', equals: 'Available'),
+        _count('donations', field: 'status', equals: 'Delivered'),
+        _count('requests'),
+        _count('requests', field: 'status', equals: 'Completed'),
+      ]);
+      _stats = AdminStatsModel(
+        totalUsers: results[0],
+        totalDonors: results[1],
+        totalBeneficiaries: results[2],
+        totalCharities: results[3],
+        totalDonations: results[4],
+        availableDonations: results[5],
+        completedDonations: results[6],
+        totalRequests: results[7],
+        completedRequests: results[8],
+      );
     } catch (e) {
       _errorMessage = 'خطأ في جلب الإحصائيات: $e';
     } finally {
@@ -49,14 +84,16 @@ class AdminController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.get(ApiConstants.adminUsers);
-      if (response.isSuccess && response.data is List) {
-        _users = (response.data as List)
-            .map((item) => UserModel.fromJson(item))
-            .toList();
-      } else {
-        _errorMessage = response.errorMessage;
-      }
+      final snap = await FirestoreService.db
+          .collection('users')
+          .orderBy('createdAt', descending: true)
+          .get();
+      _users = snap.docs.map((doc) {
+        final data = Map<String, dynamic>.from(doc.data());
+        data['docId'] = doc.id;
+        data['uid'] = doc.id;
+        return UserModel.fromJson(data);
+      }).toList();
     } catch (e) {
       _errorMessage = 'خطأ في جلب المستخدمين: $e';
     } finally {
@@ -71,19 +108,23 @@ class AdminController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.delete('${ApiConstants.adminUsers}/$userId');
-      if (response.isSuccess) {
-        _users.removeWhere((u) => u.id == userId);
-        await fetchStats();
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response.errorMessage ?? 'تعذر حذف المستخدم';
+      String? docId;
+      for (final u in _users) {
+        if (u.id == userId && u.docId != null) docId = u.docId;
+      }
+      docId ??= await FirestoreService.findDocId('users', userId);
+      if (docId == null) {
+        _errorMessage = 'تعذر العثور على المستخدم';
         _isLoading = false;
         notifyListeners();
         return false;
       }
+      await FirestoreService.db.collection('users').doc(docId).delete();
+      _users.removeWhere((u) => u.id == userId);
+      await fetchStats();
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'خطأ أثناء حذف المستخدم: $e';
       _isLoading = false;
@@ -102,11 +143,12 @@ class AdminController extends ChangeNotifier {
     }
 
     try {
-      final response = await _apiService.delete('${ApiConstants.donations}/$donationId');
-      if (response.isSuccess) {
-        await fetchStats();
-        return true;
-      }
+      final docId =
+          await FirestoreService.findDocId('donations', donationId);
+      if (docId == null) return false;
+      await FirestoreService.db.collection('donations').doc(docId).delete();
+      await fetchStats();
+      return true;
     } catch (_) {}
     return false;
   }

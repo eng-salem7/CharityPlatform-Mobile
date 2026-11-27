@@ -1,3 +1,5 @@
+import '../core/firebase/firestore_service.dart';
+
 enum RequestStatus {
   pending,
   accepted,
@@ -40,10 +42,18 @@ enum RequestStatus {
 
 class RequestModel {
   final int id;
+
+  /// Firestore document id — null for legacy data.
+  final String? docId;
   final int donationId;
   final String donationProductName;
   final int beneficiaryId;
   final String beneficiaryName;
+
+  /// Firebase Auth UIDs of the two parties — used by the Firestore
+  /// security rules to prove who may read / update a request.
+  final String? beneficiaryUid;
+  final String? donorUid;
   final String? beneficiaryPhone;
   final String? donorName;
   final String? donorPhone;
@@ -56,10 +66,13 @@ class RequestModel {
 
   RequestModel({
     required this.id,
+    this.docId,
     required this.donationId,
     this.donationProductName = '',
     required this.beneficiaryId,
     this.beneficiaryName = '',
+    this.beneficiaryUid,
+    this.donorUid,
     this.beneficiaryPhone,
     this.donorName,
     this.donorPhone,
@@ -73,26 +86,24 @@ class RequestModel {
 
   factory RequestModel.fromJson(Map<String, dynamic> json) {
     return RequestModel(
-      id: json['id'] ?? 0,
-      donationId: json['donationId'] ?? 0,
-      donationProductName: json['donationProductName'] ?? json['productName'] ?? '',
-      beneficiaryId: json['beneficiaryId'] ?? 0,
+      id: FirestoreService.parseInt(json['id']),
+      docId: json['docId'] as String?,
+      donationId: FirestoreService.parseInt(json['donationId']),
+      donationProductName:
+          json['donationProductName'] ?? json['productName'] ?? '',
+      beneficiaryId: FirestoreService.parseInt(json['beneficiaryId']),
       beneficiaryName: json['beneficiaryName'] ?? '',
+      beneficiaryUid: json['beneficiaryUid'] as String?,
+      donorUid: json['donorUid'] as String?,
       beneficiaryPhone: json['beneficiaryPhone'],
       donorName: json['donorName'],
       donorPhone: json['donorPhone'],
       pickupLocation: json['pickupLocation'],
-      pickupTime: json['pickupTime'] != null
-          ? DateTime.tryParse(json['pickupTime'].toString())
-          : null,
-      requestDate: json['requestDate'] != null
-          ? DateTime.parse(json['requestDate'].toString())
-          : DateTime.now(),
+      pickupTime: FirestoreService.parseDate(json['pickupTime']),
+      requestDate: FirestoreService.parseDateOrNow(json['requestDate']),
       status: RequestStatus.fromString(json['status']),
       notes: json['notes'],
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'].toString())
-          : DateTime.now(),
+      createdAt: FirestoreService.parseDateOrNow(json['createdAt']),
     );
   }
 
@@ -103,6 +114,8 @@ class RequestModel {
       'donationProductName': donationProductName,
       'beneficiaryId': beneficiaryId,
       'beneficiaryName': beneficiaryName,
+      'beneficiaryUid': beneficiaryUid,
+      'donorUid': donorUid,
       'beneficiaryPhone': beneficiaryPhone,
       'donorName': donorName,
       'donorPhone': donorPhone,
